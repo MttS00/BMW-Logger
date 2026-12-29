@@ -2,7 +2,7 @@
 
 App Android (8.0 o successivo) di sola lettura per più centraline, scelte in **Configura → Centralina**. Unisce il logger MS43 0.7.0-beta (grafica, archivio, analisi) e il motore di lettura della Motronic M1.7.2 SW914.
 
-Versione 0.8.0-beta. **Mai provata su telefono o vettura**: finora solo test sul PC.
+Versione 0.8.0-beta. La parte SW914 è stata usata in vettura dal telefono il 29/12/2026; la parte MS43 di questa versione non è ancora stata provata.
 
 | Centralina | Collegamento | Note |
 |---|---|---|
