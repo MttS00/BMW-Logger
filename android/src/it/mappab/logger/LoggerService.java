@@ -49,7 +49,7 @@ public class LoggerService extends Service {
  void halt(){stop=true;LogEngine current=engine;if(current!=null){current.requestStop();return;}Closeable pending=connecting;if(pending!=null)try{pending.close();}catch(Exception ignored){} if(!highBaud&&link!=null&&!(link instanceof FtdiTransport))try{link.close();}catch(Exception ignored){} if(thread!=null)thread.interrupt();}
  public void onDestroy(){halt();super.onDestroy();}
  private static String safe(String s){return s==null?"":s.replace("\n"," ").replace("\r"," ");}
- void metadata(File file,Intent i,String result){Properties p=new Properties();p.setProperty("app","0.8.0-beta");p.setProperty("ecu",ecu);p.setProperty("mode",safe(activeMode));p.setProperty("dataSource",simulated?"SIMULATED":"ECU");p.setProperty("firmwareLabel",safe(i.getStringExtra("fw")));p.setProperty("definition",safe(logMode));p.setProperty("vehicle",safe(i.getStringExtra("vehicle")));p.setProperty("map",safe(i.getStringExtra("map")));p.setProperty("fuel",safe(i.getStringExtra("fuel")));p.setProperty("note",safe(i.getStringExtra("note")));p.setProperty("result",safe(result));p.setProperty("detail",safe(detail));p.setProperty("sampleCount",String.valueOf(samples));p.setProperty("errors",String.valueOf(errors));p.setProperty("reconnects",String.valueOf(reconnects));p.setProperty("elapsedMs",String.valueOf(elapsed));p.setProperty("xdl",xdlState);p.setProperty("aux",aux==null?"disabled":auxStatus);if(aux!=null){p.setProperty("auxAccepted",String.valueOf(aux.accepted));p.setProperty("auxInvalid",String.valueOf(aux.invalid));}try(FileOutputStream out=new FileOutputStream(file)){p.store(out,"MS43 Logger session");}catch(IOException e){lastEvent="Metadati non salvati";}}
+ void metadata(File file,Intent i,String result){Properties p=new Properties();p.setProperty("app","0.8.1-beta");p.setProperty("ecu",ecu);p.setProperty("mode",safe(activeMode));p.setProperty("dataSource",simulated?"SIMULATED":"ECU");p.setProperty("firmwareLabel",safe(i.getStringExtra("fw")));p.setProperty("definition",safe(logMode));p.setProperty("vehicle",safe(i.getStringExtra("vehicle")));p.setProperty("map",safe(i.getStringExtra("map")));p.setProperty("fuel",safe(i.getStringExtra("fuel")));p.setProperty("note",safe(i.getStringExtra("note")));p.setProperty("result",safe(result));p.setProperty("detail",safe(detail));p.setProperty("sampleCount",String.valueOf(samples));p.setProperty("errors",String.valueOf(errors));p.setProperty("reconnects",String.valueOf(reconnects));p.setProperty("elapsedMs",String.valueOf(elapsed));p.setProperty("xdl",xdlState);p.setProperty("aux",aux==null?"disabled":auxStatus);if(aux!=null){p.setProperty("auxAccepted",String.valueOf(aux.accepted));p.setProperty("auxInvalid",String.valueOf(aux.invalid));}try(FileOutputStream out=new FileOutputStream(file)){p.store(out,"MS43 Logger session");}catch(IOException e){lastEvent="Metadati non salvati";}}
  void run(Intent i){start=SystemClock.elapsedRealtime();sessionDate=new Date();File meta=null;rawEnabled=i.getBooleanExtra("raw",true);selected=i.getBooleanArrayExtra("channels");if(selected==null||selected.length!=Protocol.NAMES.length)selected=Protocol.profile(i.getIntExtra("profile",0));trigger=i.getIntExtra("trigger",0);limitHz=i.getIntExtra("hz",0);logMode=i.getStringExtra("protocol");if(logMode==null)logMode="stock";boolean reconnect=i.getBooleanExtra("reconnect",true);
   try{
    if("adx".equals(logMode)){try(InputStream in=new FileInputStream(new File(getFilesDir(),"definition.adx"))){custom=Adx.parse(in);}names=custom.names();values=new Double[names.length];}else custom=null;
@@ -60,7 +60,7 @@ public class LoggerService extends Service {
     if(custom!=null){File source=new File(getFilesDir(),"definition.adx");try(InputStream in=new FileInputStream(source);OutputStream out=new FileOutputStream(new File(dir,filename+".adx"))){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);}}
     xdlState="pending";
    }
-   if(rawEnabled){raw=new PrintWriter(new BufferedWriter(new FileWriter(new File(dir,filename+".raw.txt"))));raw.println("# Mode="+activeMode+" | "+new Date()+" | BMW Logger 0.8.0-beta | "+ecu+" | "+(simulated?"SIMULATED NOT ECU":"REAL ECU"));raw.println("# SW="+safe(i.getStringExtra("fw"))+" | note="+safe(i.getStringExtra("note")));raw.flush();}
+   if(rawEnabled){raw=new PrintWriter(new BufferedWriter(new FileWriter(new File(dir,filename+".raw.txt"))));raw.println("# Mode="+activeMode+" | "+new Date()+" | BMW Logger 0.8.1-beta | "+ecu+" | "+(simulated?"SIMULATED NOT ECU":"REAL ECU"));raw.println("# SW="+safe(i.getStringExtra("fw"))+" | note="+safe(i.getStringExtra("note")));raw.flush();}
    csv=new PrintWriter(new BufferedWriter(new OutputStreamWriter(new FileOutputStream(new File(dir,filename+".csv")),StandardCharsets.UTF_8)));events=new PrintWriter(new OutputStreamWriter(new FileOutputStream(new File(dir,filename+".events.csv")),StandardCharsets.UTF_8));
    csv.print("elapsed_ms");for(String name:names)csv.print(","+name);csv.println(",simulation_flag");csv.flush();events.println("elapsed_ms,event");events.flush();
    meta=new File(dir,filename+".meta.properties");metadata(meta,i,"RUNNING");event(simulated?"SIMULATION START":"SESSION START");
@@ -82,7 +82,8 @@ public class LoggerService extends Service {
  void sw914(Intent i,File dir)throws Exception{
   ByteLink wire;
   if(simulated)wire=new Sw914Simulator("stream".equals(logMode)?19:26);
-  else{UsbManager um=getSystemService(UsbManager.class);UsbDevice d=um.getDeviceList().get(i.getStringExtra("device"));if(d==null)throw new IOException("Cavo USB scollegato");if(!um.hasPermission(d))throw new IOException("Permesso USB non più disponibile: riconnetti dall'app");if(d.getVendorId()!=FtdiLink.VENDOR_ID||d.getProductId()!=FtdiLink.PRODUCT_ID)throw new IOException("Serve un cavo K+DCAN con FTDI FT232R (0403:6001)");wire=new FtdiLink(um,d);}
+  else{final UsbManager um=getSystemService(UsbManager.class);final String chosen=i.getStringExtra("device");UsbDevice d=um.getDeviceList().get(chosen);if(d==null)throw new IOException("Cavo USB scollegato");if(!um.hasPermission(d))throw new IOException("Permesso USB non più disponibile: riconnetti dall'app");if(d.getVendorId()!=FtdiLink.VENDOR_ID||d.getProductId()!=FtdiLink.PRODUCT_ID)throw new IOException("Serve un cavo K+DCAN con FTDI FT232R (0403:6001)");
+   wire=i.getBooleanExtra("reconnect",true)?new ReopeningLink(usbPort(um,chosen)):new FtdiLink(um,d);}
   final String connected=(simulated?"SIM • ":"")+"SW914 K-line • 9600 baud";
   engine=new LogEngine(new LogEngine.Listener(){
    long previous;
@@ -98,6 +99,20 @@ public class LoggerService extends Service {
    if(!engine.run(wire,Sw914.ranges(logMode),false,0,i.getBooleanExtra("reconnect",true)?1000:0,log,lost))status="Collegamento non riuscito: controlla quadro, motore spento e cavo.";
   }finally{engine=null;if(wire instanceof Closeable)((Closeable)wire).close();}
  }
+ /** Dopo un distacco il cavo ricompare con un altro nome: si cerca per identificativo FTDI. */
+ ReopeningLink.Port usbPort(final UsbManager um,final String chosen){return new ReopeningLink.Port(){
+  String asked="";
+  public ByteLink open()throws IOException{
+   UsbDevice found=um.getDeviceList().get(chosen);
+   if(found==null)for(UsbDevice d:um.getDeviceList().values())if(d.getVendorId()==FtdiLink.VENDOR_ID&&d.getProductId()==FtdiLink.PRODUCT_ID){found=d;break;}
+   if(found==null)throw new IOException("Cavo USB scollegato");
+   if(!um.hasPermission(found)){if(!found.getDeviceName().equals(asked)){asked=found.getDeviceName();um.requestPermission(found,PendingIntent.getBroadcast(LoggerService.this,8,new Intent("it.mappab.logger.USB_RETRY").setPackage(getPackageName()),PendingIntent.FLAG_IMMUTABLE));}throw new IOException("Permesso USB mancante");}
+   return new FtdiLink(um,found);
+  }
+  public boolean stopRequested(){return stop;}
+  public void lost(String reason){event("Cavo USB perso: "+reason);status="Cavo USB perso: in attesa che torni.";}
+  public void restored(){event("Cavo USB ricollegato.");status="Cavo USB ricollegato.";}
+ };}
  void closeLink(){if(link!=null){if(highBaud&&link instanceof FtdiTransport){try{Thread.interrupted();byte[] ret=Protocol.frame((byte)0x91,(byte)0,(byte)0x25,(byte)0x80,(byte)0);trace("TX_RESTORE_9600",Protocol.hex(ret));link.write(ret);Thread.sleep(100);((FtdiTransport)link).baud(9600);}catch(Exception e){trace("ERROR","Ripristino baud non confermato: "+e);lastEvent="Se DS2 non risponde, spegnere e riaccendere il quadro a vettura ferma.";}highBaud=false;}else if(baudAttempted){lastEvent="Se DS2 non risponde ripetere il ciclo quadro a vettura ferma.";}try{link.close();}catch(Exception ignored){}link=null;}connecting=null;}
  void open(Intent i)throws Exception{
   if(simulated){link=new Simulator("adx".equals(logMode)?(custom.frameSize==77?"x":"legacy"):logMode);return;}

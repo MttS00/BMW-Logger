@@ -119,7 +119,12 @@ final class LogEngine {
                     failures = 0;
                     listener.sample(values, samples, millis);
                 }
-            } catch (DiagnosticException e) {
+            } catch (DiagnosticException | IOException e) {
+                // Errore della porta senza riapertura (ad esempio cavo scollegato): si salva la traccia e si esce.
+                if (e instanceof IOException && !(link instanceof ReopeningLink)) {
+                    traced.save(trace, "Errore della porta dopo " + samples + " campioni: " + e.getMessage());
+                    throw (IOException) e;
+                }
                 failures++;
                 listener.message("Collegamento interrotto: " + e.getMessage());
                 traced.save(trace, "Collegamento interrotto dopo " + samples + " campioni: " + e.getMessage());
@@ -134,10 +139,6 @@ final class LogEngine {
                 }
                 listener.connectionLost();
                 traced.waitForBusIdle();
-            } catch (IOException e) {
-                // Errore della porta (ad esempio cavo scollegato): si salva la traccia prima di uscire.
-                traced.save(trace, "Errore della porta dopo " + samples + " campioni: " + e.getMessage());
-                throw e;
             } finally {
                 echoMismatches += diagnostic.echoMismatches();
             }

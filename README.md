@@ -15,6 +15,8 @@ Versione 0.8.0-beta. La parte SW914 è stata usata in vettura dal telefono il 29
 - `.sw914.csv`: stesso formato del logger per PC, per il LogViewer;
 - `.trace.txt`: ultimi byte scambiati prima di un'interruzione.
 
+Se il cavo USB si perde durante una sessione (con «Riconnessione automatica» attiva) l'app attende che torni, lo riapre e continua negli stessi file. La centralina accetta un nuovo collegamento solo a regimi bassi (indicativamente sotto 2000 giri). Per non ripetere la richiesta di permesso, al primo inserimento del cavo scegliere di aprirlo sempre con BMW Logger. Da provare in vettura.
+
 I file restano nell'app: si esportano da **Archivio**. La pausa sospende il `.csv` dell'app, non il `.sw914.csv`.
 
 ## Compilazione e test
