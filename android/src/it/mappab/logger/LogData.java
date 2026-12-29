@@ -28,7 +28,7 @@ public final class LogData {
  public int find(String name){for(int j=0;j<names.length;j++)if(names[j].equals(name))return j;return -1;}
  public boolean isSimulated(){int i=find("simulation_flag");return i>=0&&stats[i].n>0&&stats[i].max>0;}
  public int rpmIndex(){for(int j=0;j<names.length;j++){String s=names[j].toLowerCase(Locale.ROOT);if(s.equals("rpm")||s.startsWith("engine speed"))return j;}return -1;}
- public int loadIndex(){int p=find("Carico mg/ciclo");if(p>=0&&stats[p].n>0)return p;p=find("Carico %");if(p>=0&&stats[p].n>0)return p;for(int j=0;j<names.length;j++)if(names[j].toLowerCase(Locale.ROOT).contains("engine load")&&stats[j].n>0)return j;return -1;}
+ public int loadIndex(){int p=find("Carico ms");if(p>=0&&stats[p].n>0)return p;p=find("Carico mg/ciclo");if(p>=0&&stats[p].n>0)return p;p=find("Carico %");if(p>=0&&stats[p].n>0)return p;for(int j=0;j<names.length;j++)if(names[j].toLowerCase(Locale.ROOT).contains("engine load")&&stats[j].n>0)return j;return -1;}
  public static final class Heat{public final double[][] sum=new double[10][10];public final int[][] n=new int[10][10];public final double maxLoad;Heat(double m){maxLoad=m;}}
  // Based on plotted points (downsampled for large files); counts are displayed, no interpolated cells.
  public Heat heat(int rpm,int load,int val){double max=stats[load].max;Heat h=new Heat(Math.max(10,Math.ceil(max/10)*10));for(Row r:points){Double x=r.values[rpm],y=r.values[load],z=r.values[val];if(x==null||y==null||z==null||x<0||x>=8000||y<0)continue;int i=(int)(x/800),j=Math.min(9,(int)(y/h.maxLoad*10));h.sum[i][j]+=z;h.n[i][j]++;}return h;}

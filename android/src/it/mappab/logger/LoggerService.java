@@ -24,6 +24,7 @@ public class LoggerService extends Service {
  public static List<Point> historyCopy(){synchronized(history){return new ArrayList<>(history);}}
  volatile AuxReceiver aux; int ecuCount;
  public static volatile String auxStatus="AUX disattivato";
+ public static volatile String ecu="ms43";volatile LogEngine engine;
  volatile boolean stop;volatile Transport link;volatile Closeable connecting;volatile boolean highBaud,baudAttempted;
  long firstSample;Thread thread;PrintWriter raw,csv,events,frames;File frameFile;String xdlState="not-applicable";Date sessionDate;long start;PowerManager.WakeLock wake;
  boolean[] selected;String logMode;int trigger,limitHz;boolean rawEnabled;Adx custom;final java.util.concurrent.ConcurrentLinkedQueue<String> pendingMarkers=new java.util.concurrent.ConcurrentLinkedQueue<>();
@@ -33,38 +34,39 @@ public class LoggerService extends Service {
   String action=i.getAction();
   if("stop".equals(action)){halt();if(!running)stopSelf();return START_NOT_STICKY;}
   if("pause".equals(action)){if(running){paused=!paused;pendingMarkers.offer(paused?"PAUSA":"RIPRESA");}return START_NOT_STICKY;}
-  if("mark".equals(action)){if(running&&i.getStringExtra("text")!=null)pendingMarkers.offer(i.getStringExtra("text"));return START_NOT_STICKY;}
+  if("mark".equals(action)){if(running&&i.getStringExtra("text")!=null){pendingMarkers.offer(i.getStringExtra("text"));LogEngine current=engine;if(current!=null)current.marker++;}return START_NOT_STICKY;}
   if(running)return START_NOT_STICKY;
-  auxStatus="AUX disattivato";stop=false;highBaud=false;baudAttempted=false;firstSample=0;running=true;samples=errors=reconnects=elapsed=0;hz=latency=0;paused=false;pendingMarkers.clear();lastEvent="";recording=false;names=Protocol.NAMES;values=new Double[names.length];detail="";status="Connessione…";activeMode=i.getStringExtra("mode");simulated="sim".equals(activeMode);
+  auxStatus="AUX disattivato";stop=false;highBaud=false;baudAttempted=false;firstSample=0;running=true;samples=errors=reconnects=elapsed=0;hz=latency=0;paused=false;pendingMarkers.clear();lastEvent="";recording=false;ecu="sw914".equals(i.getStringExtra("ecu"))?"sw914":"ms43";names="sw914".equals(ecu)?Sw914.NAMES:Protocol.NAMES;values=new Double[names.length];detail="";status="Connessione…";activeMode=i.getStringExtra("mode");simulated="sim".equals(activeMode);
   synchronized(history){history.clear();}
   sessionSerial++;
   NotificationManager nm=getSystemService(NotificationManager.class);nm.createNotificationChannel(new NotificationChannel("log","Logging ECU",NotificationManager.IMPORTANCE_LOW));
   Intent end=new Intent(this,LoggerService.class).setAction("stop");Intent show=new Intent(this,MainActivity.class);
-  Notification notification=new Notification.Builder(this,"log").setSmallIcon(android.R.drawable.ic_menu_compass).setContentTitle(simulated?"MS43 Logger · SIMULAZIONE":"MS43 Logger").setContentText("Acquisizione attiva").setOngoing(true).setContentIntent(PendingIntent.getActivity(this,0,show,PendingIntent.FLAG_IMMUTABLE)).addAction(new Notification.Action.Builder(null,"Termina",PendingIntent.getService(this,1,end,PendingIntent.FLAG_IMMUTABLE)).build()).build();
+  Notification notification=new Notification.Builder(this,"log").setSmallIcon(android.R.drawable.ic_menu_compass).setContentTitle("BMW Logger · "+("sw914".equals(ecu)?"SW914":"MS43")+(simulated?" · SIMULAZIONE":"")).setContentText("Acquisizione attiva").setOngoing(true).setContentIntent(PendingIntent.getActivity(this,0,show,PendingIntent.FLAG_IMMUTABLE)).addAction(new Notification.Action.Builder(null,"Termina",PendingIntent.getService(this,1,end,PendingIntent.FLAG_IMMUTABLE)).build()).build();
   if(Build.VERSION.SDK_INT>=29)startForeground(43,notification,simulated?ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC:ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);else startForeground(43,notification);
   wake=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"MS43:logger");wake.acquire();
   thread=new Thread(()->run(i),"ECU logger");thread.start();return START_NOT_STICKY;
  }
- void halt(){stop=true;Closeable pending=connecting;if(pending!=null)try{pending.close();}catch(Exception ignored){} if(!highBaud&&link!=null&&!(link instanceof FtdiTransport))try{link.close();}catch(Exception ignored){} if(thread!=null)thread.interrupt();}
+ void halt(){stop=true;LogEngine current=engine;if(current!=null){current.requestStop();return;}Closeable pending=connecting;if(pending!=null)try{pending.close();}catch(Exception ignored){} if(!highBaud&&link!=null&&!(link instanceof FtdiTransport))try{link.close();}catch(Exception ignored){} if(thread!=null)thread.interrupt();}
  public void onDestroy(){halt();super.onDestroy();}
  private static String safe(String s){return s==null?"":s.replace("\n"," ").replace("\r"," ");}
- void metadata(File file,Intent i,String result){Properties p=new Properties();p.setProperty("app","0.7.0-beta");p.setProperty("mode",safe(activeMode));p.setProperty("dataSource",simulated?"SIMULATED":"ECU");p.setProperty("firmwareLabel",safe(i.getStringExtra("fw")));p.setProperty("definition",safe(logMode));p.setProperty("vehicle",safe(i.getStringExtra("vehicle")));p.setProperty("map",safe(i.getStringExtra("map")));p.setProperty("fuel",safe(i.getStringExtra("fuel")));p.setProperty("note",safe(i.getStringExtra("note")));p.setProperty("result",safe(result));p.setProperty("detail",safe(detail));p.setProperty("sampleCount",String.valueOf(samples));p.setProperty("errors",String.valueOf(errors));p.setProperty("reconnects",String.valueOf(reconnects));p.setProperty("elapsedMs",String.valueOf(elapsed));p.setProperty("xdl",xdlState);p.setProperty("aux",aux==null?"disabled":auxStatus);if(aux!=null){p.setProperty("auxAccepted",String.valueOf(aux.accepted));p.setProperty("auxInvalid",String.valueOf(aux.invalid));}try(FileOutputStream out=new FileOutputStream(file)){p.store(out,"MS43 Logger session");}catch(IOException e){lastEvent="Metadati non salvati";}}
+ void metadata(File file,Intent i,String result){Properties p=new Properties();p.setProperty("app","0.8.0-beta");p.setProperty("ecu",ecu);p.setProperty("mode",safe(activeMode));p.setProperty("dataSource",simulated?"SIMULATED":"ECU");p.setProperty("firmwareLabel",safe(i.getStringExtra("fw")));p.setProperty("definition",safe(logMode));p.setProperty("vehicle",safe(i.getStringExtra("vehicle")));p.setProperty("map",safe(i.getStringExtra("map")));p.setProperty("fuel",safe(i.getStringExtra("fuel")));p.setProperty("note",safe(i.getStringExtra("note")));p.setProperty("result",safe(result));p.setProperty("detail",safe(detail));p.setProperty("sampleCount",String.valueOf(samples));p.setProperty("errors",String.valueOf(errors));p.setProperty("reconnects",String.valueOf(reconnects));p.setProperty("elapsedMs",String.valueOf(elapsed));p.setProperty("xdl",xdlState);p.setProperty("aux",aux==null?"disabled":auxStatus);if(aux!=null){p.setProperty("auxAccepted",String.valueOf(aux.accepted));p.setProperty("auxInvalid",String.valueOf(aux.invalid));}try(FileOutputStream out=new FileOutputStream(file)){p.store(out,"MS43 Logger session");}catch(IOException e){lastEvent="Metadati non salvati";}}
  void run(Intent i){start=SystemClock.elapsedRealtime();sessionDate=new Date();File meta=null;rawEnabled=i.getBooleanExtra("raw",true);selected=i.getBooleanArrayExtra("channels");if(selected==null||selected.length!=Protocol.NAMES.length)selected=Protocol.profile(i.getIntExtra("profile",0));trigger=i.getIntExtra("trigger",0);limitHz=i.getIntExtra("hz",0);logMode=i.getStringExtra("protocol");if(logMode==null)logMode="stock";boolean reconnect=i.getBooleanExtra("reconnect",true);
   try{
    if("adx".equals(logMode)){try(InputStream in=new FileInputStream(new File(getFilesDir(),"definition.adx"))){custom=Adx.parse(in);}names=custom.names();values=new Double[names.length];}else custom=null;
    File dir=new File(getFilesDir(),"logs");dir.mkdirs();filename=new SimpleDateFormat("yyyyMMdd-HHmmss-SSS",Locale.US).format(new Date())+"-"+activeMode+(simulated?"-"+safe(logMode):"");
    ecuCount=names.length;boolean useAux=i.getBooleanExtra("aux",false);if(useAux){names=AuxProtocol.appendNames(names);values=new Double[names.length];}
-   if(!"elm".equals(logMode)){
+   if(!"elm".equals(logMode)&&!"sw914".equals(ecu)){
     frameFile=new File(dir,filename+".frames.csv");frames=new PrintWriter(new BufferedWriter(new OutputStreamWriter(new FileOutputStream(frameFile),StandardCharsets.US_ASCII)));frames.println(XdlExport.JOURNAL_HEADER);frames.flush();
     if(custom!=null){File source=new File(getFilesDir(),"definition.adx");try(InputStream in=new FileInputStream(source);OutputStream out=new FileOutputStream(new File(dir,filename+".adx"))){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);}}
     xdlState="pending";
    }
-   if(rawEnabled){raw=new PrintWriter(new BufferedWriter(new FileWriter(new File(dir,filename+".raw.txt"))));raw.println("# Mode="+activeMode+" | "+new Date()+" | MS43 Logger 0.7.0-beta | "+(simulated?"SIMULATED NOT ECU":"REAL ECU"));raw.println("# SW="+safe(i.getStringExtra("fw"))+" | note="+safe(i.getStringExtra("note")));raw.flush();}
+   if(rawEnabled){raw=new PrintWriter(new BufferedWriter(new FileWriter(new File(dir,filename+".raw.txt"))));raw.println("# Mode="+activeMode+" | "+new Date()+" | BMW Logger 0.8.0-beta | "+ecu+" | "+(simulated?"SIMULATED NOT ECU":"REAL ECU"));raw.println("# SW="+safe(i.getStringExtra("fw"))+" | note="+safe(i.getStringExtra("note")));raw.flush();}
    csv=new PrintWriter(new BufferedWriter(new OutputStreamWriter(new FileOutputStream(new File(dir,filename+".csv")),StandardCharsets.UTF_8)));events=new PrintWriter(new OutputStreamWriter(new FileOutputStream(new File(dir,filename+".events.csv")),StandardCharsets.UTF_8));
    csv.print("elapsed_ms");for(String name:names)csv.print(","+name);csv.println(",simulation_flag");csv.flush();events.println("elapsed_ms,event");events.flush();
    meta=new File(dir,filename+".meta.properties");metadata(meta,i,"RUNNING");event(simulated?"SIMULATION START":"SESSION START");
    if(useAux){aux=new AuxReceiver(this,i.getStringExtra("auxDevice"),simulated,start,new File(dir,filename+".aux.csv"),()->recording&&!paused&&!stop);aux.start();auxStatus=aux.status;}
-   for(int attempt=0;!stop;attempt++){
+   if("sw914".equals(ecu))sw914(i,dir);
+   else for(int attempt=0;!stop;attempt++){
     try{open(i);if(stop)break;if("elm".equals(logMode))elm(i);else ds2(i);break;}
     catch(DefinitionException e){if(!stop){errors++;status=e.getMessage();trace("ERROR",status);event(status);}break;}
     catch(Exception e){if(stop)break;errors++;status="Errore: "+safe(e.getMessage());trace("ERROR",String.valueOf(e));event(status);values=new Double[names.length];if(!reconnect||attempt>=3||baudAttempted||e instanceof IllegalStateException)break;reconnects++;status="Riconnessione "+reconnects+"/3…";event(status);}
@@ -75,6 +77,26 @@ public class LoggerService extends Service {
   finally{if(aux!=null){auxStatus=aux.display();boolean interrupted=Thread.interrupted();aux.close();if(interrupted)Thread.currentThread().interrupt();}closeLink();elapsed=SystemClock.elapsedRealtime()-start;if(stop)status=samples==0?"Sessione terminata senza campioni":"Registrazione terminata";if(simulated&&!status.startsWith("SIM"))status="SIM • "+status;flushMarkers();event(status);if(csv!=null)csv.close();if(raw!=null)raw.close();if(frames!=null){frames.close();int frameSize="x".equals(logMode)?77:"legacy".equals(logMode)?86:custom!=null&&custom.xdlEligible?custom.frameSize:0;
     if(frameSize==0)xdlState="unsupported-layout";else if(samples==0)xdlState="no-samples";else try{XdlExport.write(frameFile,new File(frameFile.getParentFile(),filename+".xdl"),frameSize,samples,sessionDate);xdlState="experimental";event("XDL sperimentale esportato");}catch(IOException ex){xdlState="failed: "+safe(ex.getMessage());event("XDL non creato: "+safe(ex.getMessage()));}}
    if(events!=null)events.close();if(meta!=null)metadata(meta,i,status);if(wake!=null&&wake.isHeld())wake.release();aux=null;running=false;recording=false;stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
+ }
+ /** M1.7.2 SW914: la lettura è gestita da LogEngine, che scrive anche il CSV compatibile con il LogViewer. */
+ void sw914(Intent i,File dir)throws Exception{
+  ByteLink wire;
+  if(simulated)wire=new Sw914Simulator("stream".equals(logMode)?19:26);
+  else{UsbManager um=getSystemService(UsbManager.class);UsbDevice d=um.getDeviceList().get(i.getStringExtra("device"));if(d==null)throw new IOException("Cavo USB scollegato");if(!um.hasPermission(d))throw new IOException("Permesso USB non più disponibile: riconnetti dall'app");if(d.getVendorId()!=FtdiLink.VENDOR_ID||d.getProductId()!=FtdiLink.PRODUCT_ID)throw new IOException("Serve un cavo K+DCAN con FTDI FT232R (0403:6001)");wire=new FtdiLink(um,d);}
+  final String connected=(simulated?"SIM • ":"")+"SW914 K-line • 9600 baud";
+  engine=new LogEngine(new LogEngine.Listener(){
+   long previous;
+   public void message(String text){event(text);if(!stop)status=text;}
+   public void sessionStarted(){status=connected;previous=0;}
+   public void connectionLost(){reconnects++;errors++;values=new Double[names.length];status="Collegamento perso: nuovo tentativo tra poco.";}
+   public void sample(Map<Integer,Integer> read,int count,long millis){if(previous>0)latency=millis-previous;previous=millis;LoggerService.this.sample(Sw914.convert(read));if(recording)status=connected;}
+  });
+  try(Writer log=new OutputStreamWriter(new FileOutputStream(new File(dir,filename+".sw914.csv")),StandardCharsets.UTF_8);Writer lost=new OutputStreamWriter(new FileOutputStream(new File(dir,filename+".trace.txt")),StandardCharsets.UTF_8)){
+   engine.stream="stream".equals(logMode)||"full".equals(logMode);engine.stoppedThrottle="full".equals(logMode);
+   if(stop)return;
+   detail="Bosch Motronic M1.7.2 SW914 • "+logMode;
+   if(!engine.run(wire,Sw914.ranges(logMode),false,0,i.getBooleanExtra("reconnect",true)?1000:0,log,lost))status="Collegamento non riuscito: controlla quadro, motore spento e cavo.";
+  }finally{engine=null;if(wire instanceof Closeable)((Closeable)wire).close();}
  }
  void closeLink(){if(link!=null){if(highBaud&&link instanceof FtdiTransport){try{Thread.interrupted();byte[] ret=Protocol.frame((byte)0x91,(byte)0,(byte)0x25,(byte)0x80,(byte)0);trace("TX_RESTORE_9600",Protocol.hex(ret));link.write(ret);Thread.sleep(100);((FtdiTransport)link).baud(9600);}catch(Exception e){trace("ERROR","Ripristino baud non confermato: "+e);lastEvent="Se DS2 non risponde, spegnere e riaccendere il quadro a vettura ferma.";}highBaud=false;}else if(baudAttempted){lastEvent="Se DS2 non risponde ripetere il ciclo quadro a vettura ferma.";}try{link.close();}catch(Exception ignored){}link=null;}connecting=null;}
  void open(Intent i)throws Exception{
@@ -94,7 +116,7 @@ public class LoggerService extends Service {
   if(!recording){if(trigger>0&&custom!=null){status="Trigger RPM non disponibile con ADX";return;}if(trigger>0&&(v[0]==null||v[0]<trigger)){status=(simulated?"SIM • ":"")+"In attesa di "+trigger+" RPM";return;}recording=true;event("RECORD START");}
   if(paused)return;
   if(frames!=null&&req!=null){frames.println(XdlExport.journalLine(elapsed,req,response,setup,simulated));frames.flush();if(frames.checkError())throw new IllegalStateException("Scrittura journal DS2 fallita");}
-  samples++;if(firstSample==0)firstSample=now;hz=samples>1?(samples-1)*1000.0/Math.max(1,now-firstSample):0;csv.print(elapsed);for(int j=0;j<v.length;j++){Double d=v[j];boolean enabled=j>=ecuCount||custom!=null||selected[j]||j==0;csv.print(d==null||!enabled?",":String.format(Locale.US,",%.4f",d));}csv.println(simulated?",1":",0");csv.flush();if(csv.checkError())throw new IllegalStateException("Scrittura CSV fallita");
+  samples++;if(firstSample==0)firstSample=now;hz=samples>1?(samples-1)*1000.0/Math.max(1,now-firstSample):0;csv.print(elapsed);for(int j=0;j<v.length;j++){Double d=v[j];boolean enabled=j>=ecuCount||custom!=null||"sw914".equals(ecu)||selected[j]||j==0;csv.print(d==null||!enabled?",":String.format(Locale.US,",%.4f",d));}csv.println(simulated?",1":",0");csv.flush();if(csv.checkError())throw new IllegalStateException("Scrittura CSV fallita");
  }
  void delay(long cycleStart,int min)throws InterruptedException{int wait=limitHz>0?Math.max(min,(int)(1000.0/limitHz-(SystemClock.elapsedRealtime()-cycleStart))):min;if(wait>0)Thread.sleep(wait);}
  byte[] dsRequest(byte[] req)throws Exception {long t=SystemClock.elapsedRealtime();trace("TX",Protocol.hex(req));link.write(req);ByteArrayOutputStream buf=new ByteArrayOutputStream();byte[] b=new byte[512];while(!stop&&SystemClock.elapsedRealtime()-t<1500){int n=link.read(b);if(n>0){buf.write(b,0,n);trace("RX",Protocol.hex(Arrays.copyOf(b,n)));if(buf.size()>4096)throw new IOException("Buffer DS2 troppo lungo");byte[] resp=Protocol.response(buf.toByteArray(),req);if(resp!=null){latency=SystemClock.elapsedRealtime()-t;if(resp[2]!=(byte)0xA0)throw new IOException("DS2 risposta "+Protocol.hex(resp));return resp;}}else Thread.sleep(3);}throw new IOException("Timeout DS2");}
