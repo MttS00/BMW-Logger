@@ -1,0 +1,15 @@
+# MS43X001 data tracing preparation — 0.1 beta
+
+Status: offline analysis, native TunerPro tracing not yet validated. The user supplied matching 64 KiB / 512 KiB XDFs and an ADX, plus a private draft calibration for axis analysis. The definitions contain 1,479 tables each; table definitions are identical, with the XDF base offset differing by 0x70000. Excluding 616 axis helper entries, 355 tables have candidate mappings for all non-singleton axes, 234 have partial candidates and 274 have no identified mappings. This is a conservative candidate inventory, not installed XDF links. Generic load is not interchangeable with ignition, injection, VANOS, MMV or measured MAF load.
+
+The private ADX beta adds 20 history tables (38 total) for logged ignition, cylinder knock correction, cam positions, AFR target, trims and injection metrics. Grids were derived from the supplied calibration. Existing 96 values and commands are unchanged; XML/object counts, ID hash uniqueness and existing references passed offline validation. New histogram IDs are provisional pending native save/open validation. No real ECU or TunerPro runtime test was performed. No unsupported actual lambda or cam target signal was fabricated.
+
+Next step: obtain a native TunerPro-saved XDF/ADX example with explicit axis links for `ip_iga_ron98_pl__n__maf` (X = MAFIGA, Y = N), inspect the serialization, then apply verified link syntax to the candidate inventory and test with synthetic XDL playback. Do not equate tracing location with confirmed firmware table selection. Keep source definitions, draft BIN, personal logs and private derived files out of repository until distribution rights are established. No Android APK change.
+
+## 0.2 beta — native link example received
+
+The user saved an example in TunerPro RT using the original ADX. Semantic comparison against the original XDF confirmed only two changed DALINK elements, with `index="0" flags="0x2" objidhash="..."`. The same syntax was applied to 673 axes in each 64 KiB and 512 KiB definition: 346 fully associated, 230 partially associated, 287 unassociated, 616 axis helpers. 14 candidate axis links were withheld due to duplicate original object IDs. Reversing the added DALINK attributes restores the original XDF bytes exactly. The user received both variants and the experimental history ADX privately. Native playback with the new definitions, map selection semantics and new history object hashes remain unverified. No software or ECU BIN change; third-party definitions and private calibration are not uploaded to the repository.
+
+## User validation
+
+The user reported that the 0.2 beta works perfectly in TunerPro RT following delivery of the linked 64 KiB and 512 KiB XDFs. This confirms successful user testing of the delivered Data Tracing workflow; the exact XDF variant, individual tables tested, and whether the expanded history ADX was tested were not separately specified. End-to-end real vehicle logging and exhaustive table-by-table validation remain pending.
