@@ -21,7 +21,7 @@ Public reference: https://github.com/Dante383/csv2xdl (bench_sniff1.xdl, GPL-3.0
 - Remaining tests: actual Android acquisition via USB K+DCAN and compatible wireless interfaces, exported XDL vs session CSV/packet journal with matching ADX, timing under load, and TunerPro XDF/ADX map tracing. No tuning decisions should rely on synthetic data.
 
 ## Windows
-See [Windows laboratory](../windows-lab/README.md). It serves synthetic extended replies via a virtual COM pair and includes strict prior RAW+CSV conversion and journal conversion. The native virtual COM/ADX acquisition workflow is not yet validated. For user-confirmed synthetic XDL playback see the preceding section. The driver and TunerPro are not bundled. No actual ECU is required for these software tests.
+See [Windows laboratory](https://github.com/MttS00/Siemens-MS43-Suite/tree/main/tools/android-logger/windows-lab). It serves synthetic extended replies via a virtual COM pair and includes strict prior RAW+CSV conversion and journal conversion. The native virtual COM/ADX acquisition workflow is not yet validated. For user-confirmed synthetic XDL playback see the preceding section. The driver and TunerPro are not bundled. No actual ECU is required for these software tests.
 References:
 - https://www.ms4x.net/index.php/Logger_Definition_Files
 - https://www.ms4x.net/wiki/MS43X_Custom_Firmware

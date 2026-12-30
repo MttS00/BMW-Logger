@@ -1,24 +1,24 @@
 # BMW Logger
 
-App Android (8.0 o successivo) di sola lettura per più centraline, scelte in **Configura → Centralina**. Unisce il logger MS43 0.7.0-beta (grafica, archivio, analisi) e il motore di lettura della Motronic M1.7.2 SW914.
+Read-only Android app (8.0 or later) for several engine control units, selected under **Configura → Centralina** (configuration → ECU). It combines the MS43 logger 0.7.0-beta (user interface, archive, analysis) with the logging engine for the Motronic M1.7.2 SW914. The app's user interface is in Italian.
 
-Versione 0.8.0-beta. La parte SW914 è stata usata in vettura dal telefono il 29/12/2026; la parte MS43 di questa versione non è ancora stata provata.
+Version 0.8.1-beta. The SW914 part was used in the car from a phone on 2026-12-29 (version 0.8.0); the MS43 part of this app has not been tried yet.
 
-| Centralina | Collegamento | Note |
+| ECU | Connection | Notes |
 |---|---|---|
-| Siemens MS43 / MS4X | come nel logger MS43 (USB, ELM327, bridge DS2, simulazione) | invariato rispetto a 0.7.0-beta, [documentazione MS43](docs/MS43.md) |
-| Bosch Motronic M1.7.2 SW914 | cavo K+DCAN FTDI, 9600 8N1, oppure simulazione | profilo «Unico RC39» per il firmware RC39 |
+| Siemens MS43 / MS4X | as in the MS43 logger (USB, ELM327, DS2 bridge, simulation) | unchanged from 0.7.0-beta, [MS43 documentation](docs/MS43.md) |
+| Bosch Motronic M1.7.2 SW914 | FTDI K+DCAN cable, 9600 8N1, or simulation | «Unico RC39» profile for the RC39 firmware |
 
-## File di una sessione SW914
+## Files of an SW914 session
 
-- `.csv`: canali con nome, usato dai grafici dell'app;
-- `.sw914.csv`: stesso formato del logger per PC, per il LogViewer;
-- `.trace.txt`: ultimi byte scambiati prima di un'interruzione.
+- `.csv`: named channels, used by the in-app charts;
+- `.sw914.csv`: same format as the PC logger, for the LogViewer;
+- `.trace.txt`: last bytes exchanged before an interruption.
 
-Se il cavo USB si perde durante una sessione (con «Riconnessione automatica» attiva) l'app attende che torni, lo riapre e continua negli stessi file. La centralina accetta un nuovo collegamento solo a regimi bassi (indicativamente sotto 2000 giri). Per non ripetere la richiesta di permesso, al primo inserimento del cavo scegliere di aprirlo sempre con BMW Logger. Da provare in vettura.
+If the USB cable is lost during a session (with «Riconnessione automatica», automatic reconnection, enabled) the app waits for it, reopens it and continues in the same files. The ECU accepts a new connection only at low engine speed (roughly below 2000 rpm with RC39). To avoid repeated permission prompts, when the cable is first plugged in choose to always open it with BMW Logger. Not yet tried in the car.
 
-I file restano nell'app: si esportano da **Archivio**. La pausa sospende il `.csv` dell'app, non il `.sw914.csv`.
+The files stay inside the app: export them from **Archivio** (archive). Pause suspends the app `.csv`, not the `.sw914.csv`.
 
-## Compilazione e test
+## Build and tests
 
-`android\Build-Apk.ps1` produce `android\build\BMW-Logger.apk`. I test sono in `android\tests` (classi con `main`). `PipeMain` si usa con gli script di emulazione del progetto [Bosch Motronic M1.7.2 Suite](https://github.com/MttS00/Bosch-Motronic-M1.7.2-Suite).
+`android\Build-Apk.ps1` produces `android\build\BMW-Logger.apk`. Tests are in `android\tests` (classes with a `main` method). `PipeMain` is used with the emulation scripts of the [Bosch Motronic M1.7.2 Suite](https://github.com/MttS00/Bosch-Motronic-M1.7.2-Suite).

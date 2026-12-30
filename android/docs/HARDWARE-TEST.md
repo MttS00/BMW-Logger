@@ -1,38 +1,45 @@
-# Collaudo MS43 Logger 0.6.0 Beta — E46 M54B25
+# MS43 Logger 0.6.0 Beta test procedure — E46 M54B25
 
-Prima fase, senza vettura
-1. Installare l'APK sopra la beta precedente (stesso package e certificato).
-2. Logger > Prova simulazione MS43X. Controllare stato SIM, RPM variabile, grafico e frequenza.
-3. Durante la simulazione, trascinare il dito sul grafico in orizzontale e leggermente in verticale: la pagina non deve scorrere mentre il dito è sul grafico. Al rilascio, scorrere fuori dal grafico fino alla dashboard: i riquadri devono restare sullo stesso campione indicato da STORICO. Attendere alcuni secondi e verificare che REC/campioni continuino ad avanzare; cambiare parametro nel menu del grafico e controllare che il campione selezionato non cambi. Premere Torna live: grafico e dashboard devono ritornare ai dati correnti.
-   - Provare Pausa/Riprendi: sospende solo la registrazione CSV, non la consultazione. Provare Marker, arresto, consultazione degli ultimi campioni e apertura Archivio. Verificare che un nuovo avvio non conservi lo storico precedente.
-   - Verificare la spaziatura dei pulsanti in modalità verticale e orizzontale, tema chiaro e scuro.
-4. Analisi log: scegliere un parametro, toccare il grafico e verificare che il cursore, il replay e il suo indicatore si sincronizzino; regolare zoom e posizione; replay e heatmap.
-5. Esportare la sessione ZIP e CSV; importare nuovamente CSV. simulation_flag=1 conserva l'indicazione simulata.
-6. In Configura selezionare Simulazione, DS2 standard o ELM, profilo, limite Hz e soglia RPM. Provare anche CSV importato (TunerPro).
-7. Se si dispone dell'ADX MS43X001 oppure v2.9 M54B25, importarlo; provare il layout corrispondente in simulazione. Il report indica i canali accettati e scartati.
+This procedure was written for the MS43 logger and applies to the MS43 part of BMW Logger. Button and screen names are quoted as they appear in the Italian user interface.
 
-Collaudo XDL senza vettura
-- Simulazione MS43X, registra alcuni secondi, pausa, riprendi, termina. Archivio: esporta ZIP e XDL sperimentale; controlla CSV e .frames.csv (stesso numero di campioni, simulation_flag=1).
-- Apri in TunerPro RT con ADX MS43X001, riproduci e confronta RPM e tempo relativo con CSV. Ripeti per MS4X 2.9, con ADX corrispondente; segnala errori di apertura e divergenze, non ricavare mappe dai dati sintetici.
-- Il laboratorio Windows può generare un XDL nativo tramite coppia COM virtuale; consulta windows-lab/README.md. Invia XDL, CSV esportato da TunerPro e ADX esatto. Mantieni i nomi SIM per i dati sintetici.
-- DS2 stock: journal disponibile, XDL non previsto. ELM: CSV e RAW opzionale, non journal DS2.
+## Phase 1, without the vehicle
 
-Seconda fase, quando disponibile la vettura
-- Eseguire i primi test a vettura ferma, in ambiente ventilato o su banco, con un solo tester collegato.
-- USB: K+DCAN FTDI, quadro acceso, protocollo DS2 standard, firmware dichiarato 430056 (o quello effettivamente installato), profilo essenziale, RAW attivo, 9600 baud.
-- Se ID non riconosciuto, esportare RAW: non verrà tentato un indirizzo sconosciuto. Se lista rifiutata, il logger tenta al massimo una lista ridotta di otto canali.
-- Confrontare RPM, temperatura, MAF e tensione con uno strumento di riferimento indipendente; al minimo e a 1500/2000 RPM stabili. Non considerare i dati idonei alla mappatura prima della conferma.
-- Successivamente: ELM Classic, Wi-Fi (IP/porta dell'adattatore), BLE. PID limitati al supporto dichiarato dalla ECU.
-- Test accesso con schermo spento 2–5 min, verificare file e notifiche alla riapertura. Test disconnessione a vettura ferma.
-- Solo dopo conferma del firmware, usare MS4X 2.9 o MS43X001. Prima prova a 9600. 125 kbaud è opzionale e sperimentale; provare a quadro acceso motore spento, poiché alcuni firmware limitano il cambio baud ad engine stopped. L'app prova a ripristinare il baud sullo stesso collegamento. Se non risponde, terminare e ripetere ciclo quadro a vettura ferma. Non abilitare la patch dal logger.
-- Bridge DS2 Bluetooth/Wi-Fi: verificare specifiche del dispositivo scelto, K-line 9600 8E1 e trasporto trasparente, non ELM. Alcuni dispositivi commerciali usano un framing proprio e necessitano un driver dedicato.
+1. Install the APK over the previous beta (same package and certificate). BMW Logger uses a different package, so it installs alongside the MS43 logger.
+2. Logger > **Prova simulazione MS43X**. Check the SIM state, varying RPM, chart and sample rate.
+3. During the simulation, drag a finger on the chart horizontally and slightly vertically: the page must not scroll while the finger is on the chart. After release, scroll from outside the chart down to the dashboard: the cards must stay on the same sample marked **STORICO** (history). Wait a few seconds and check that REC/samples keep advancing; change the parameter in the chart menu and check that the selected sample does not change. Press **Torna live**: chart and dashboard must return to current data.
+   - Try **Pausa/Riprendi** (pause/resume): it suspends only the CSV recording, not browsing. Try the marker, stop, browsing the last samples and opening **Archivio**. Check that a new start does not keep the previous history.
+   - Check button spacing in portrait and landscape, light and dark theme.
+4. Log analysis: choose a parameter, touch the chart and check that the cursor, the replay and its indicator stay in sync; adjust zoom and position; replay and heatmap.
+5. Export the session ZIP and CSV; import the CSV again. `simulation_flag=1` keeps the simulated marking.
+6. Under **Configura** select Simulation, standard DS2 or ELM, profile, Hz limit and RPM threshold. Also try an imported CSV (TunerPro).
+7. If the MS43X001 or v2.9 M54B25 ADX is available, import it and try the matching layout in simulation. The report lists accepted and discarded channels.
 
-## Cosa riportare dopo il collaudo
-Modello telefono, Android, VID/PID USB o adattatore wireless, protocollo, versione ECU, profilo, frequenza, messaggio, RAW + CSV + eventi, comportamento osservato. Rimuovere VIN/seriali e dati identificativi prima di una pubblicazione GitHub.
+### XDL test without the vehicle
 
-## Significato dei dati
-- I canali OBD in una riga sono ottenuti in richieste sequenziali, non simultanee. Il campo Hz indica la frequenza media di righe CSV registrate, includendo eventuali pause.
-- I parametri non presenti restano vuoti; non equivalgono a zero.
-- Il carico OBD % è distinto dal carico MS43 mg/ciclo. L'AFR target non è un valore wideband reale. L'indice VE non identifica automaticamente la mappa HRT attiva.
-- Le soglie RPM avviano una sola registrazione; dopo l'innesco continua fino a pausa/stop, anche se RPM scende. Il RAW rimane attivo prima del trigger e durante la pausa se abilitato.
-- Grafici e confronti sono strumenti di esplorazione; per comparare due mappe occorre un test a condizioni controllate. Replay scorre i campioni mantenuti a velocità illustrativa, non è sincronizzato in tempo reale con la vettura.
+- MS43X simulation: record a few seconds, pause, resume, stop. In the archive export the ZIP and the experimental XDL; check the CSV and `.frames.csv` (same number of samples, `simulation_flag=1`).
+- Open in TunerPro RT with the MS43X001 ADX, play it back and compare RPM and relative time with the CSV. Repeat for MS4X 2.9 with the matching ADX; report opening errors and differences, and do not derive maps from synthetic data.
+- The Windows lab can generate a native XDL through a virtual COM pair; see the [MS43 suite](https://github.com/MttS00/Siemens-MS43-Suite). Send the XDL, the CSV exported by TunerPro and the exact ADX. Keep the SIM names for synthetic data.
+- Stock DS2: journal available, XDL not provided. ELM: CSV and optional RAW, no DS2 journal.
+
+## Phase 2, when the vehicle is available
+
+- Run the first tests with the vehicle stationary, in a ventilated area or on a bench, with a single tester connected.
+- USB: FTDI K+DCAN, ignition on, standard DS2 protocol, declared firmware 430056 (or the one actually installed), essential profile, RAW enabled, 9600 baud.
+- If the ID is not recognized, export the RAW: no unknown address will be attempted. If the list is rejected, the logger tries at most a reduced list of eight channels.
+- Compare RPM, temperature, MAF and voltage with an independent reference instrument, at idle and at a steady 1500/2000 RPM. Do not consider the data fit for tuning before this confirmation.
+- Then: ELM Classic, Wi-Fi (adapter IP/port), BLE. PIDs are limited to the support declared by the ECU.
+- Screen-off test for 2–5 minutes; check files and notifications when reopening. Disconnection test with the vehicle stationary.
+- Use MS4X 2.9 or MS43X001 only after confirming the firmware. First try at 9600. 125 kbaud is optional and experimental; try it with ignition on and engine off, because some firmware limits the baud change to engine stopped. The app tries to restore the baud rate on the same connection. If it does not answer, stop and cycle the ignition with the vehicle stationary. Do not enable the patch from the logger.
+- Bluetooth/Wi-Fi DS2 bridge: check the specifications of the chosen device, K-line 9600 8E1 and transparent transport, not ELM. Some commercial devices use their own framing and need a dedicated driver.
+
+## What to report after the test
+
+Phone model, Android version, USB VID/PID or wireless adapter, protocol, ECU version, profile, rate, message, RAW + CSV + events, observed behaviour. Remove VIN, serial numbers and identifying data before publishing on GitHub.
+
+## Meaning of the data
+
+- The OBD channels in one row come from sequential requests, not simultaneous ones. The Hz field is the average rate of recorded CSV rows, pauses included.
+- Missing parameters stay empty; they are not zero.
+- OBD load % is distinct from MS43 load in mg/stroke. The AFR target is not a real wideband value. The VE index does not identify the active HRT map.
+- RPM thresholds start a single recording; after triggering it continues until pause/stop even if RPM drops. RAW stays active before the trigger and during pause if enabled.
+- Charts and comparisons are exploration tools; comparing two maps requires a test under controlled conditions. Replay scrolls the retained samples at an illustrative speed and is not synchronized with the vehicle in real time.
